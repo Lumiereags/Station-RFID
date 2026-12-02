@@ -2,7 +2,7 @@
 
 Station de suivi d'assiduité par badge. Un ESP32 lit les badges des étudiants, les présences sont enregistrées dans un Google Sheet, et une page web permet de suivre les passages et de gérer la liste des étudiants à distance.
 
-Page d'administration : <https://lumiereags.github.io/station-rfid/>
+Page d'administration : <https://lumiereags.github.io/Station-RFID/>
 
 ## Fonctionnement
 
