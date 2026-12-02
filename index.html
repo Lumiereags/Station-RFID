@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station RFID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fond: #e6f0f4;
+    --panneau: #f4f9fb;
+    --bord: #9fc4d2;
+    --ombre: #c9dde5;
+    --texte: #2c5b6e;
+    --fort: #1f4f63;
+    --discret: #6b93a3;
+    --ok: #2f8f6b;
+    --alerte: #c0392b;
+    --froid: #2e6fa8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px;
+  }
+  [hidden] { display: none !important; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 12px; padding: 24px 32px 8px;
+  }
+  .titre { font-size: 2.2rem; font-weight: 600; letter-spacing: .12em; color: var(--fort); line-height: 1.1; }
+  .etiquette { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--discret); }
+  .droite { display: flex; align-items: center; gap: 16px; }
+  .horloge { font-size: 1.6rem; font-weight: 300; color: var(--fort); }
+
+  main { padding: 8px 32px 32px; }
+  .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 12px; }
+  .large { grid-column: 1 / -1; }
+  @media (max-width: 900px) {
+    header, main { padding-left: 16px; padding-right: 16px; }
+    .grille { grid-template-columns: 1fr; }
+  }
+
+  .panneau {
+    background: var(--panneau); border: 1px solid var(--bord); border-radius: 4px;
+    box-shadow: 4px 4px 0 var(--ombre); padding: 18px; min-width: 0;
+  }
+  .panneau h2 { margin: 0 0 12px; font-weight: 400; }
+
+  .grand { font-size: 3.6rem; font-weight: 300; line-height: 1; color: var(--fort); }
+  .moyen { font-size: 1.3rem; font-weight: 300; color: var(--fort); }
+  .alerte { color: var(--alerte); }
+  .ok { color: var(--ok); }
+  .petit { font-size: .8rem; }
+
+  label { display: block; margin-top: 12px; }
+  input {
+    width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit; color: var(--fort);
+    background: #fff; border: 1px solid var(--bord); border-radius: 3px;
+  }
+  input:focus { outline: 2px solid var(--froid); outline-offset: -1px; }
+  button {
+    font: inherit; cursor: pointer; color: var(--fort); background: var(--panneau);
+    border: 1px solid var(--bord); border-radius: 3px; padding: 8px 14px;
+    box-shadow: 2px 2px 0 var(--ombre);
+  }
+  button:hover:not(:disabled) { background: #fff; }
+  button:active:not(:disabled) { box-shadow: none; transform: translate(2px, 2px); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.principal { background: var(--froid); border-color: var(--froid); color: #fff; }
+  button.principal:hover:not(:disabled) { background: #265f92; }
+  button.danger { color: var(--alerte); }
+  button.petit { padding: 3px 9px; box-shadow: none; }
+  .form button { margin-top: 16px; }
+
+  .tableau { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-weight: 400; font-size: .72rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--discret); padding: 6px 10px; border-bottom: 1px solid var(--bord);
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid #dbe9ef; white-space: nowrap; }
+  td.uid { font-size: .85rem; color: var(--discret); }
+  td.action { text-align: right; }
+  tr.inconnu td { color: var(--alerte); background: #fbeeed; }
+  .vide { padding: 16px 10px; color: var(--discret); }
+  .liste-scroll { max-height: 340px; overflow: auto; }
+
+  #message {
+    margin: 8px 32px 0; padding: 10px 14px; border: 1px solid; border-radius: 3px;
+    background: #fff;
+  }
+  #message.erreur { color: var(--alerte); border-color: var(--alerte); }
+  #message.ok { color: var(--ok); border-color: var(--ok); }
+  @media (max-width: 900px) { #message { margin-left: 16px; margin-right: 16px; } }
+
+  #connexion { max-width: 420px; margin: 40px auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="titre">STATION RFID</div>
+    <div class="etiquette">Suivi d'assiduité par badge</div>
+  </div>
+  <div class="droite">
+    <div class="horloge" id="horloge">--:--:--</div>
+    <button id="deconnexion" hidden>Déconnexion</button>
+  </div>
+</header>
+
+<div id="message" role="alert" hidden></div>
+
+<!-- Connexion -->
+<main id="connexion-zone">
+  <form id="connexion" class="panneau form" autocomplete="off">
+    <h2 class="etiquette">Accès administrateur</h2>
+    <label for="mdp">Mot de passe</label>
+    <input id="mdp" type="password" required autocomplete="current-password">
+    <button class="principal" type="submit" id="btn-connexion">Connexion</button>
+  </form>
+</main>
+
+<!-- Application -->
+<main id="appli" hidden>
+  <div class="grille">
+
+    <section class="panneau">
+      <h2 class="etiquette">Présents aujourd'hui</h2>
+      <div class="grand"><span id="nb-presents">-</span> <span class="moyen">/ <span id="nb-total">-</span></span></div>
+      <div class="petit" style="margin-top:14px">
+        <div class="etiquette">Dernier badge</div>
+        <div class="moyen" id="dernier-nom">—</div>
+        <div id="dernier-heure" class="petit">—</div>
+      </div>
+      <div class="petit" style="margin-top:14px">
+        <span class="etiquette">Badges inconnus aujourd'hui : </span><span id="nb-inconnus">0</span>
+      </div>
+      <div class="petit etiquette" style="margin-top:14px" id="maj">—</div>
+    </section>
+
+    <section class="panneau">
+      <h2 class="etiquette">Ajouter un étudiant</h2>
+      <form id="form-ajout" class="form" autocomplete="off">
+        <label for="uid">UID du badge</label>
+        <input id="uid" type="text" placeholder="04 A5 90 5A 42 14 90" required spellcheck="false">
+        <label for="nom">Nom</label>
+        <input id="nom" type="text" placeholder="Prénom Nom" required maxlength="60">
+        <button class="principal" type="submit" id="btn-ajout">Ajouter</button>
+      </form>
+    </section>
+
+    <section class="panneau">
+      <h2 class="etiquette">Étudiants enregistrés (<span id="nb-etudiants">0</span>)</h2>
+      <div class="liste-scroll tableau">
+        <table>
+          <thead><tr><th>Nom</th><th>UID</th><th></th></tr></thead>
+          <tbody id="liste-etudiants"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panneau large">
+      <h2 class="etiquette">Derniers passages</h2>
+      <div class="tableau">
+        <table>
+          <thead><tr><th>Heure</th><th>Nom</th><th>UID</th><th>Statut</th><th></th></tr></thead>
+          <tbody id="liste-presences"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // URL du déploiement Apps Script (non secrète : l'accès est protégé par le mot de passe)
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxqI91Eas3_wY_ZPhE18FKkB8cXdcIeSpXGCxnqhJPyK8pWjQvmhovuHx1TLtm3UnwS3g/exec';
+  var REFRESH_MS = 10000;   // actualisation automatique
+  var LIGNES_TABLEAU = 50;  // passages affichés
+  var LIMITE_LECTURE = 200; // passages lus (pour les compteurs du jour)
+
+  // Le mot de passe reste en mémoire : un rechargement de la page le redemande.
+  var etat = { mdp: null, etudiants: [], presences: [], enCours: false, timer: null };
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, opts, enfants) {
+    var n = document.createElement(tag);
+    opts = opts || {};
+    if (opts.classe) n.className = opts.classe;
+    if (opts.texte !== undefined) n.textContent = opts.texte;
+    (enfants || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+
+  // ------------------------------------------------------------------ API
+  function appel(corps) {
+    var ctrl = new AbortController();
+    var coupe = setTimeout(function () { ctrl.abort(); }, 20000);
+    return fetch(API_URL, {
+      method: 'POST',
+      // text/plain : évite le préflight CORS que Apps Script ne gère pas
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(corps),
+      signal: ctrl.signal
+    }).then(function (r) {
+      return r.json();
+    }).then(function (d) {
+      if (!d.ok) { var e = new Error(d.erreur || 'erreur'); e.serveur = d.erreur; throw e; }
+      return d;
+    }).catch(function (e) {
+      if (e.serveur) throw e;
+      throw new Error(e.name === 'AbortError' ? 'le serveur ne répond pas' : 'connexion impossible');
+    }).then(function (d) { clearTimeout(coupe); return d; },
+            function (e) { clearTimeout(coupe); throw e; });
+  }
+
+  // ------------------------------------------------------------------ messages
+  var timerMessage = null;
+  function message(texte, type) {
+    var m = $('message');
+    m.textContent = texte;
+    m.className = type;
+    m.hidden = false;
+    clearTimeout(timerMessage);
+    if (type === 'ok') timerMessage = setTimeout(effacerMessage, 4000);
+  }
+  function effacerMessage() { $('message').hidden = true; }
+
+  function erreur(e) {
+    if (e.serveur === 'non autorisé') {
+      deconnecter();
+      message('Mot de passe refusé.', 'erreur');
+    } else {
+      message('Erreur : ' + e.message, 'erreur');
+    }
+  }
+
+  // ------------------------------------------------------------------ session
+  function connecter(mdp) {
+    var btn = $('btn-connexion');
+    btn.disabled = true;
+    return appel({ action: 'etudiants', mdp: mdp }).then(function (d) {
+      etat.mdp = mdp;
+      etat.etudiants = d.etudiants;
+      $('mdp').value = '';
+      $('connexion-zone').hidden = true;
+      $('appli').hidden = false;
+      $('deconnexion').hidden = false;
+      effacerMessage();
+      etat.timer = setInterval(function () { if (!document.hidden) actualiser(); }, REFRESH_MS);
+      return actualiser();
+    }).catch(function (e) {
+      message(e.serveur === 'non autorisé' ? 'Mot de passe refusé.' : 'Erreur : ' + e.message, 'erreur');
+    }).then(function () { btn.disabled = false; });
+  }
+
+  function deconnecter() {
+    etat.mdp = null;
+    etat.etudiants = [];
+    etat.presences = [];
+    clearInterval(etat.timer);
+    $('appli').hidden = true;
+    $('connexion-zone').hidden = false;
+    $('deconnexion').hidden = true;
+  }
+
+  // ------------------------------------------------------------------ données
+  function actualiser() {
+    if (!etat.mdp || etat.enCours) return Promise.resolve();
+    etat.enCours = true;
+    return Promise.all([
+      appel({ action: 'etudiants', mdp: etat.mdp }),
+      appel({ action: 'presences', mdp: etat.mdp, limite: LIMITE_LECTURE })
+    ]).then(function (r) {
+      etat.etudiants = r[0].etudiants;
+      etat.presences = r[1].presences;
+      afficher();
+      $('maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR');
+    }).catch(erreur).then(function () { etat.enCours = false; });
+  }
+
+  // ------------------------------------------------------------------ affichage
+  function aujourdhui() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function formaterHeure(h) { // "2026-12-02T12:34:56"
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})/.exec(h);
+    if (!m) return h;
+    return h.indexOf(aujourdhui()) === 0 ? m[4] : m[3] + '/' + m[2] + ' ' + m[4];
+  }
+
+  function formaterUid(uid) {
+    return uid.replace(/(..)(?=.)/g, '$1 ');
+  }
+
+  function afficher() {
+    var jour = aujourdhui();
+    var connus = {};
+    etat.etudiants.forEach(function (e) { connus[e.uid] = true; });
+
+    // Compteurs du jour
+    var presents = {}, inconnus = 0;
+    etat.presences.forEach(function (p) {
+      if (p.horodatage.indexOf(jour) !== 0) return;
+      if (p.statut === 'Présent') presents[p.uid] = true; else inconnus++;
+    });
+    $('nb-presents').textContent = Object.keys(presents).length;
+    $('nb-total').textContent = etat.etudiants.length;
+    $('nb-inconnus').textContent = inconnus;
+    $('nb-etudiants').textContent = etat.etudiants.length;
+
+    var dernier = etat.presences[0];
+    $('dernier-nom').textContent = dernier ? (dernier.nom || 'Inconnu') : '—';
+    $('dernier-nom').className = 'moyen' + (dernier && !dernier.nom ? ' alerte' : '');
+    $('dernier-heure').textContent = dernier ? formaterHeure(dernier.horodatage) : '—';
+
+    // Tableau des passages
+    var corps = $('liste-presences');
+    corps.textContent = '';
+    if (!etat.presences.length) {
+      var tr = el('tr'); var td = el('td', { classe: 'vide', texte: 'Aucun passage enregistré.' });
+      td.colSpan = 5; tr.appendChild(td); corps.appendChild(tr);
+    }
+    etat.presences.slice(0, LIGNES_TABLEAU).forEach(function (p) {
+      var inconnu = p.statut !== 'Présent';
+      var action = el('td', { classe: 'action' });
+      if (inconnu && !connus[p.uid]) {
+        var b = el('button', { classe: 'petit', texte: 'Ajouter' });
+        b.type = 'button';
+        b.addEventListener('click', function () { preparerAjout(p.uid); });
+        action.appendChild(b);
+      }
+      corps.appendChild(el('tr', { classe: inconnu ? 'inconnu' : '' }, [
+        el('td', { texte: formaterHeure(p.horodatage) }),
+        el('td', { texte: p.nom || '—' }),
+        el('td', { classe: 'uid', texte: formaterUid(p.uid) }),
+        el('td', { texte: p.statut }),
+        action
+      ]));
+    });
+
+    // Liste des étudiants
+    var liste = $('liste-etudiants');
+    liste.textContent = '';
+    if (!etat.etudiants.length) {
+      var tr2 = el('tr'); var td2 = el('td', { classe: 'vide', texte: 'Aucun étudiant.' });
+      td2.colSpan = 3; tr2.appendChild(td2); liste.appendChild(tr2);
+    }
+    etat.etudiants.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); })
+      .forEach(function (e) {
+        var action = el('td', { classe: 'action' });
+        var b = el('button', { classe: 'petit danger', texte: 'Retirer' });
+        b.type = 'button';
+        b.addEventListener('click', function () { retirer(e); });
+        action.appendChild(b);
+        liste.appendChild(el('tr', {}, [
+          el('td', { texte: e.nom }),
+          el('td', { classe: 'uid', texte: formaterUid(e.uid) }),
+          action
+        ]));
+      });
+  }
+
+  // ------------------------------------------------------------------ actions
+  function normaliserUid(s) { return String(s || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase(); }
+
+  function preparerAjout(uid) {
+    $('uid').value = formaterUid(uid);
+    $('nom').focus();
+    $('form-ajout').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function ajouter(ev) {
+    ev.preventDefault();
+    var uid = normaliserUid($('uid').value);
+    var nom = $('nom').value.trim();
+    if (uid.length < 8 || uid.length % 2 !== 0) {
+      return message('UID invalide : il faut un nombre pair de chiffres hexadécimaux (au moins 8).', 'erreur');
+    }
+    if (!nom) return message('Le nom est obligatoire.', 'erreur');
+    var btn = $('btn-ajout');
+    btn.disabled = true;
+    appel({ action: 'ajouter', mdp: etat.mdp, uid: uid, nom: nom }).then(function () {
+      $('uid').value = ''; $('nom').value = '';
+      message(nom + ' ajouté.', 'ok');
+      return actualiser();
+    }).catch(erreur).then(function () { btn.disabled = false; });
+  }
+
+  function retirer(e) {
+    if (!window.confirm('Retirer ' + e.nom + ' de la liste ?')) return;
+    appel({ action: 'retirer', mdp: etat.mdp, uid: e.uid }).then(function () {
+      message(e.nom + ' retiré.', 'ok');
+      return actualiser();
+    }).catch(erreur);
+  }
+
+  // ------------------------------------------------------------------ démarrage
+  $('connexion').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    connecter($('mdp').value);
+  });
+  $('form-ajout').addEventListener('submit', ajouter);
+  $('deconnexion').addEventListener('click', function () { deconnecter(); effacerMessage(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) actualiser(); });
+
+  function tic() { $('horloge').textContent = new Date().toLocaleTimeString('fr-FR'); }
+  tic(); setInterval(tic, 1000);
+})();
+</script>
+</body>
+</html>
