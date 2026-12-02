@@ -3,150 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Station RFID</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<title>Présences</title>
 <style>
   :root {
-    --fond: #e6f0f4;
-    --panneau: #f4f9fb;
-    --bord: #9fc4d2;
-    --ombre: #c9dde5;
-    --texte: #2c5b6e;
-    --fort: #1f4f63;
-    --discret: #6b93a3;
-    --ok: #2f8f6b;
-    --alerte: #c0392b;
-    --froid: #2e6fa8;
+    --fond: #f4f5f7;
+    --carte: #ffffff;
+    --bord: #dfe3e8;
+    --texte: #1f2933;
+    --discret: #6b7785;
+    --accent: #2563eb;
+    --ok: #15803d;
+    --ok-fond: #e7f6ec;
+    --absent: #6b7785;
+    --absent-fond: #eef0f3;
+    --alerte: #b42318;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--fond); color: var(--texte);
-    font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   [hidden] { display: none !important; }
 
-  header {
-    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-    gap: 12px; padding: 24px 32px 8px;
-  }
-  .titre { font-size: 2.2rem; font-weight: 600; letter-spacing: .12em; color: var(--fort); line-height: 1.1; }
-  .etiquette { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--discret); }
-  .droite { display: flex; align-items: center; gap: 16px; }
-  .horloge { font-size: 1.6rem; font-weight: 300; color: var(--fort); }
+  .page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 18px; }
 
-  main { padding: 8px 32px 32px; }
-  .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 12px; }
-  .large { grid-column: 1 / -1; }
-  @media (max-width: 900px) {
-    header, main { padding-left: 16px; padding-right: 16px; }
-    .grille { grid-template-columns: 1fr; }
-  }
-
-  .panneau {
-    background: var(--panneau); border: 1px solid var(--bord); border-radius: 4px;
-    box-shadow: 4px 4px 0 var(--ombre); padding: 18px; min-width: 0;
-  }
-  .panneau h2 { margin: 0 0 12px; font-weight: 400; }
-
-  .grand { font-size: 3.6rem; font-weight: 300; line-height: 1; color: var(--fort); }
-  .moyen { font-size: 1.3rem; font-weight: 300; color: var(--fort); }
-  .alerte { color: var(--alerte); }
-  .ok { color: var(--ok); }
-  .petit { font-size: .8rem; }
-
-  label { display: block; margin-top: 12px; }
-  input {
-    width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit; color: var(--fort);
-    background: #fff; border: 1px solid var(--bord); border-radius: 3px;
-  }
-  input:focus { outline: 2px solid var(--froid); outline-offset: -1px; }
   button {
-    font: inherit; cursor: pointer; color: var(--fort); background: var(--panneau);
-    border: 1px solid var(--bord); border-radius: 3px; padding: 8px 14px;
-    box-shadow: 2px 2px 0 var(--ombre);
+    font: inherit; cursor: pointer; color: var(--texte); background: var(--carte);
+    border: 1px solid var(--bord); border-radius: 6px; padding: 7px 14px;
   }
-  button:hover:not(:disabled) { background: #fff; }
-  button:active:not(:disabled) { box-shadow: none; transform: translate(2px, 2px); }
-  button:disabled { opacity: .5; cursor: default; }
-  button.principal { background: var(--froid); border-color: var(--froid); color: #fff; }
-  button.principal:hover:not(:disabled) { background: #265f92; }
+  button:hover:not(:disabled) { background: #f0f2f5; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.principal:hover:not(:disabled) { background: #1d4fc4; }
+  button.petit { padding: 3px 10px; font-size: .85rem; }
   button.danger { color: var(--alerte); }
-  button.petit { padding: 3px 9px; box-shadow: none; }
-  .form button { margin-top: 16px; }
 
-  .tableau { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th {
-    text-align: left; font-weight: 400; font-size: .72rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--discret); padding: 6px 10px; border-bottom: 1px solid var(--bord);
+  input {
+    font: inherit; padding: 8px 10px; color: var(--texte); background: #fff;
+    border: 1px solid var(--bord); border-radius: 6px; width: 100%;
   }
-  td { padding: 7px 10px; border-bottom: 1px solid #dbe9ef; white-space: nowrap; }
-  td.uid { font-size: .85rem; color: var(--discret); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  label { display: block; font-size: .85rem; color: var(--discret); margin: 12px 0 4px; }
+
+  /* Onglets */
+  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin-bottom: 16px; }
+  .onglets button {
+    border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+    padding: 10px 16px; color: var(--discret); font-weight: 600;
+  }
+  .onglets button:hover { background: none; color: var(--texte); }
+  .onglets button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .entete-jour { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .entete-jour h2 { margin: 0; font-size: 1.1rem; text-transform: capitalize; font-weight: 600; }
+  .resume { color: var(--discret); }
+  .resume strong { color: var(--texte); }
+
+  .choix-date { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .choix-date input { width: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .8rem; font-weight: 600; color: var(--discret); padding: 8px 10px; border-bottom: 2px solid var(--bord); }
+  td { padding: 10px; border-bottom: 1px solid var(--bord); }
+  td.heure { font-variant-numeric: tabular-nums; }
+  td.uid { color: var(--discret); font-size: .85rem; font-family: ui-monospace, Menlo, Consolas, monospace; }
   td.action { text-align: right; }
-  tr.inconnu td { color: var(--alerte); background: #fbeeed; }
-  .vide { padding: 16px 10px; color: var(--discret); }
-  .liste-scroll { max-height: 340px; overflow: auto; }
+  .vide { color: var(--discret); padding: 18px 10px; }
+  .pastille { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+  .pastille.present { color: var(--ok); background: var(--ok-fond); }
+  .pastille.absent { color: var(--absent); background: var(--absent-fond); }
+
+  /* Bouton « 3 barres » et menu latéral */
+  .entete-gauche { display: flex; align-items: center; gap: 12px; }
+  .btn-menu { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 42px; padding: 0 10px; }
+  .btn-menu span { display: block; height: 2px; background: var(--texte); border-radius: 2px; }
+  #voile { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 20; }
+  #menu {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 280px; max-width: 85vw; z-index: 30;
+    background: var(--carte); border-right: 1px solid var(--bord); padding: 16px;
+    display: flex; flex-direction: column; gap: 2px; box-shadow: 4px 0 16px rgba(0, 0, 0, .12);
+  }
+  .menu-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 600; }
+  .menu-item {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+    text-align: left; border: none; background: none; padding: 12px 10px; border-radius: 6px;
+  }
+  .menu-item:hover:not(:disabled) { background: #eef1f5; }
+  .menu-item.bas { margin-top: auto; border-top: 1px solid var(--bord); border-radius: 0; color: var(--alerte); }
+  .compteur { background: var(--alerte); color: #fff; border-radius: 999px; font-size: .75rem; min-width: 20px; text-align: center; padding: 0 6px; }
+  .compteur:empty { display: none; }
+
+  /* Fenêtre (ajouter / retirer / badges inconnus) */
+  .modal {
+    position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, .45);
+    display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 16px; overflow: auto;
+  }
+  .modal-boite { width: 100%; max-width: 520px; }
+  .modal-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .modal-tete h2 { margin: 0; font-size: 1.1rem; }
+  .modal form button { margin-top: 16px; }
 
   #message {
-    margin: 8px 32px 0; padding: 10px 14px; border: 1px solid; border-radius: 3px;
-    background: #fff;
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60;
+    max-width: 92vw; padding: 10px 14px; border: 1px solid; border-radius: 6px; background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
   }
   #message.erreur { color: var(--alerte); border-color: var(--alerte); }
   #message.ok { color: var(--ok); border-color: var(--ok); }
-  @media (max-width: 900px) { #message { margin-left: 16px; margin-right: 16px; } }
 
-  #connexion { max-width: 420px; margin: 40px auto; }
+  #connexion { max-width: 380px; margin: 60px auto; }
+  #connexion button { margin-top: 16px; }
+  .maj { color: var(--discret); font-size: .8rem; margin-top: 10px; }
 </style>
 </head>
 <body>
+<div class="page">
 
-<header>
-  <div>
-    <div class="titre">STATION RFID</div>
-    <div class="etiquette">Suivi d'assiduité par badge</div>
-  </div>
-  <div class="droite">
-    <div class="horloge" id="horloge">--:--:--</div>
-    <button id="deconnexion" hidden>Déconnexion</button>
-  </div>
-</header>
+  <header>
+    <div class="entete-gauche">
+      <button id="btn-menu" class="btn-menu" aria-label="Menu" aria-expanded="false" hidden><span></span><span></span><span></span></button>
+      <h1>Présences</h1>
+      <span id="role" class="resume"></span>
+    </div>
+    <button id="deconnexion-parent" hidden>Déconnexion</button>
+  </header>
 
-<div id="message" role="alert" hidden></div>
+  <div id="message" role="alert" hidden></div>
 
-<!-- Connexion -->
-<main id="connexion-zone">
-  <form id="connexion" class="panneau form" autocomplete="off">
-    <h2 class="etiquette">Accès administrateur</h2>
-    <label for="mdp">Mot de passe</label>
+  <!-- Connexion -->
+  <form id="connexion" class="carte" autocomplete="off">
+    <label for="mdp" style="margin-top:0">Mot de passe</label>
     <input id="mdp" type="password" required autocomplete="current-password">
     <button class="principal" type="submit" id="btn-connexion">Connexion</button>
   </form>
-</main>
 
-<!-- Application -->
-<main id="appli" hidden>
-  <div class="grille">
+  <!-- Application -->
+  <div id="appli" hidden>
 
-    <section class="panneau">
-      <h2 class="etiquette">Présents aujourd'hui</h2>
-      <div class="grand"><span id="nb-presents">-</span> <span class="moyen">/ <span id="nb-total">-</span></span></div>
-      <div class="petit" style="margin-top:14px">
-        <div class="etiquette">Dernier badge</div>
-        <div class="moyen" id="dernier-nom">—</div>
-        <div id="dernier-heure" class="petit">—</div>
+    <div class="onglets" role="tablist">
+      <button role="tab" id="onglet-aujourdhui" aria-selected="true">Aujourd'hui</button>
+      <button role="tab" id="onglet-date" aria-selected="false">Par date</button>
+    </div>
+
+    <div class="carte">
+      <div id="choix-date" class="choix-date" hidden>
+        <button id="jour-precedent" class="petit" aria-label="Jour précédent">&larr;</button>
+        <input id="date" type="date">
+        <button id="jour-suivant" class="petit" aria-label="Jour suivant">&rarr;</button>
       </div>
-      <div class="petit" style="margin-top:14px">
-        <span class="etiquette">Badges inconnus aujourd'hui : </span><span id="nb-inconnus">0</span>
-      </div>
-      <div class="petit etiquette" style="margin-top:14px" id="maj">—</div>
-    </section>
 
-    <section class="panneau">
-      <h2 class="etiquette">Ajouter un étudiant</h2>
-      <form id="form-ajout" class="form" autocomplete="off">
-        <label for="uid">UID du badge</label>
+      <div class="entete-jour">
+        <h2 id="titre-jour">—</h2>
+        <div class="resume" id="resume"></div>
+      </div>
+
+      <table>
+        <thead><tr><th>Étudiant</th><th>Heure</th><th>Statut</th></tr></thead>
+        <tbody id="tableau"></tbody>
+      </table>
+      <div class="maj" id="maj"></div>
+    </div>
+
+
+  </div>
+</div>
+
+<!-- Menu latéral -->
+<div id="voile" hidden></div>
+<nav id="menu" aria-label="Menu" hidden>
+  <div class="menu-tete"><span>Menu</span><button id="menu-fermer" class="petit" aria-label="Fermer le menu">&times;</button></div>
+  <button class="menu-item" data-vue="ajouter">Ajouter un étudiant</button>
+  <button class="menu-item" data-vue="retirer">Retirer un étudiant</button>
+  <button class="menu-item" data-vue="inconnus"><span>Badges inconnus</span><span id="nb-inconnus" class="compteur"></span></button>
+  <button class="menu-item bas" id="deconnexion">Déconnexion</button>
+</nav>
+
+<!-- Fenêtre -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-boite carte" role="dialog" aria-modal="true" aria-labelledby="modal-titre">
+    <div class="modal-tete">
+      <h2 id="modal-titre">—</h2>
+      <button id="modal-fermer" class="petit" aria-label="Fermer">&times;</button>
+    </div>
+
+    <section id="vue-ajouter" hidden>
+      <form id="form-ajout" autocomplete="off">
+        <label for="uid" style="margin-top:0">UID du badge</label>
         <input id="uid" type="text" placeholder="04 A5 90 5A 42 14 90" required spellcheck="false">
         <label for="nom">Nom</label>
         <input id="nom" type="text" placeholder="Prénom Nom" required maxlength="60">
@@ -154,28 +199,16 @@
       </form>
     </section>
 
-    <section class="panneau">
-      <h2 class="etiquette">Étudiants enregistrés (<span id="nb-etudiants">0</span>)</h2>
-      <div class="liste-scroll tableau">
-        <table>
-          <thead><tr><th>Nom</th><th>UID</th><th></th></tr></thead>
-          <tbody id="liste-etudiants"></tbody>
-        </table>
-      </div>
+    <section id="vue-retirer" hidden>
+      <table><tbody id="liste-etudiants"></tbody></table>
     </section>
 
-    <section class="panneau large">
-      <h2 class="etiquette">Derniers passages</h2>
-      <div class="tableau">
-        <table>
-          <thead><tr><th>Heure</th><th>Nom</th><th>UID</th><th>Statut</th><th></th></tr></thead>
-          <tbody id="liste-presences"></tbody>
-        </table>
-      </div>
+    <section id="vue-inconnus" hidden>
+      <div id="aucun-inconnu" class="vide">Aucun badge inconnu sur le jour affiché.</div>
+      <table><tbody id="liste-inconnus"></tbody></table>
     </section>
-
   </div>
-</main>
+</div>
 
 <script>
 (function () {
@@ -183,12 +216,10 @@
 
   // URL du déploiement Apps Script (non secrète : l'accès est protégé par le mot de passe)
   var API_URL = 'https://script.google.com/macros/s/AKfycbxqI91Eas3_wY_ZPhE18FKkB8cXdcIeSpXGCxnqhJPyK8pWjQvmhovuHx1TLtm3UnwS3g/exec';
-  var REFRESH_MS = 10000;   // actualisation automatique
-  var LIGNES_TABLEAU = 50;  // passages affichés
-  var LIMITE_LECTURE = 200; // passages lus (pour les compteurs du jour)
+  var REFRESH_MS = 10000; // actualisation automatique de l'onglet « Aujourd'hui »
 
   // Le mot de passe reste en mémoire : un rechargement de la page le redemande.
-  var etat = { mdp: null, etudiants: [], presences: [], enCours: false, timer: null };
+  var etat = { mdp: null, role: null, vue: 'aujourdhui', donnees: null, num: 0, timer: null, aujourdhui: null };
 
   function $(id) { return document.getElementById(id); }
 
@@ -248,16 +279,21 @@
   function connecter(mdp) {
     var btn = $('btn-connexion');
     btn.disabled = true;
-    return appel({ action: 'etudiants', mdp: mdp }).then(function (d) {
+    return appel({ action: 'jour', mdp: mdp }).then(function (d) {
       etat.mdp = mdp;
-      etat.etudiants = d.etudiants;
+      etat.role = d.role;
+      etat.aujourdhui = d.aujourdhui;
       $('mdp').value = '';
-      $('connexion-zone').hidden = true;
+      $('connexion').hidden = true;
       $('appli').hidden = false;
-      $('deconnexion').hidden = false;
+      appliquerRole();
+      $('date').max = d.aujourdhui;
+      $('date').value = d.aujourdhui;
       effacerMessage();
-      etat.timer = setInterval(function () { if (!document.hidden) actualiser(); }, REFRESH_MS);
-      return actualiser();
+      changerVue('aujourdhui');
+      etat.timer = setInterval(function () {
+        if (!document.hidden && etat.vue === 'aujourdhui') charger();
+      }, REFRESH_MS);
     }).catch(function (e) {
       message(e.serveur === 'non autorisé' ? 'Mot de passe refusé.' : 'Erreur : ' + e.message, 'erreur');
     }).then(function () { btn.disabled = false; });
@@ -265,110 +301,125 @@
 
   function deconnecter() {
     etat.mdp = null;
-    etat.etudiants = [];
-    etat.presences = [];
+    etat.role = null;
+    etat.donnees = null;
+    etat.num++;
     clearInterval(etat.timer);
     $('appli').hidden = true;
-    $('connexion-zone').hidden = false;
-    $('deconnexion').hidden = true;
+    $('connexion').hidden = false;
+    $('btn-menu').hidden = true;
+    $('deconnexion-parent').hidden = true;
+    $('role').textContent = '';
+    // On vide tout ce qui a été affiché : rien de l'enseignant ne doit rester dans la page
+    ['tableau', 'liste-inconnus', 'liste-etudiants'].forEach(function (id) { $(id).textContent = ''; });
+    $('nb-inconnus').textContent = '';
+    $('uid').value = '';
+    $('nom').value = '';
+    fermerMenu();
+    fermerModal();
+  }
+
+  // L'enseignant a le menu (ajouter / retirer) ; les parents n'ont que la lecture.
+  // Ce n'est qu'un affichage : c'est le script qui refuse les actions interdites aux parents.
+  function appliquerRole() {
+    var enseignant = etat.role === 'enseignant';
+    $('btn-menu').hidden = !enseignant;
+    $('deconnexion-parent').hidden = enseignant;
+    $('role').textContent = enseignant ? '· Enseignant' : '· Parents';
+  }
+
+  // ------------------------------------------------------------------ onglets
+  function changerVue(vue) {
+    etat.vue = vue;
+    $('onglet-aujourdhui').setAttribute('aria-selected', vue === 'aujourdhui');
+    $('onglet-date').setAttribute('aria-selected', vue === 'date');
+    $('choix-date').hidden = vue !== 'date';
+    charger();
   }
 
   // ------------------------------------------------------------------ données
-  function actualiser() {
-    if (!etat.mdp || etat.enCours) return Promise.resolve();
-    etat.enCours = true;
-    return Promise.all([
-      appel({ action: 'etudiants', mdp: etat.mdp }),
-      appel({ action: 'presences', mdp: etat.mdp, limite: LIMITE_LECTURE })
-    ]).then(function (r) {
-      etat.etudiants = r[0].etudiants;
-      etat.presences = r[1].presences;
-      afficher();
+  function charger() {
+    if (!etat.mdp) return Promise.resolve();
+    var requete = { action: 'jour', mdp: etat.mdp };
+    if (etat.vue === 'date') {
+      if (!$('date').value) return Promise.resolve();
+      requete.date = $('date').value;
+    }
+    var num = ++etat.num; // une réponse arrivée trop tard (autre onglet, autre date) est ignorée
+    return appel(requete).then(function (d) {
+      if (num !== etat.num) return;
+      etat.donnees = d;
+      etat.aujourdhui = d.aujourdhui;
+      afficher(d);
       $('maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR');
-    }).catch(erreur).then(function () { etat.enCours = false; });
+    }).catch(function (e) { if (num === etat.num) erreur(e); });
   }
 
   // ------------------------------------------------------------------ affichage
-  function aujourdhui() {
-    var d = new Date();
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  function dateLongue(iso) {
+    var p = iso.split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12);
+    return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  function formaterHeure(h) { // "2026-12-02T12:34:56"
-    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})/.exec(h);
-    if (!m) return h;
-    return h.indexOf(aujourdhui()) === 0 ? m[4] : m[3] + '/' + m[2] + ' ' + m[4];
-  }
+  function formaterUid(uid) { return uid.replace(/(..)(?=.)/g, '$1 '); }
 
-  function formaterUid(uid) {
-    return uid.replace(/(..)(?=.)/g, '$1 ');
-  }
+  function afficher(d) {
+    var lignes = d.lignes.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
+    var nbPresents = lignes.filter(function (l) { return l.heure; }).length;
 
-  function afficher() {
-    var jour = aujourdhui();
-    var connus = {};
-    etat.etudiants.forEach(function (e) { connus[e.uid] = true; });
+    $('titre-jour').textContent = (d.date === d.aujourdhui ? 'Aujourd\'hui · ' : '') + dateLongue(d.date);
+    $('resume').textContent = '';
+    $('resume').appendChild(el('strong', { texte: String(nbPresents) }));
+    $('resume').appendChild(document.createTextNode(' présent' + (nbPresents > 1 ? 's' : '') + ' sur ' + lignes.length));
 
-    // Compteurs du jour
-    var presents = {}, inconnus = 0;
-    etat.presences.forEach(function (p) {
-      if (p.horodatage.indexOf(jour) !== 0) return;
-      if (p.statut === 'Présent') presents[p.uid] = true; else inconnus++;
-    });
-    $('nb-presents').textContent = Object.keys(presents).length;
-    $('nb-total').textContent = etat.etudiants.length;
-    $('nb-inconnus').textContent = inconnus;
-    $('nb-etudiants').textContent = etat.etudiants.length;
-
-    var dernier = etat.presences[0];
-    $('dernier-nom').textContent = dernier ? (dernier.nom || 'Inconnu') : '—';
-    $('dernier-nom').className = 'moyen' + (dernier && !dernier.nom ? ' alerte' : '');
-    $('dernier-heure').textContent = dernier ? formaterHeure(dernier.horodatage) : '—';
-
-    // Tableau des passages
-    var corps = $('liste-presences');
+    // Tableau principal
+    var corps = $('tableau');
     corps.textContent = '';
-    if (!etat.presences.length) {
-      var tr = el('tr'); var td = el('td', { classe: 'vide', texte: 'Aucun passage enregistré.' });
-      td.colSpan = 5; tr.appendChild(td); corps.appendChild(tr);
+    if (!lignes.length) {
+      var td = el('td', { classe: 'vide', texte: 'Aucun étudiant enregistré.' });
+      td.colSpan = 3;
+      corps.appendChild(el('tr', {}, [td]));
     }
-    etat.presences.slice(0, LIGNES_TABLEAU).forEach(function (p) {
-      var inconnu = p.statut !== 'Présent';
-      var action = el('td', { classe: 'action' });
-      if (inconnu && !connus[p.uid]) {
-        var b = el('button', { classe: 'petit', texte: 'Ajouter' });
-        b.type = 'button';
-        b.addEventListener('click', function () { preparerAjout(p.uid); });
-        action.appendChild(b);
-      }
-      corps.appendChild(el('tr', { classe: inconnu ? 'inconnu' : '' }, [
-        el('td', { texte: formaterHeure(p.horodatage) }),
-        el('td', { texte: p.nom || '—' }),
-        el('td', { classe: 'uid', texte: formaterUid(p.uid) }),
-        el('td', { texte: p.statut }),
-        action
+    lignes.forEach(function (l) {
+      corps.appendChild(el('tr', {}, [
+        el('td', { texte: l.nom }),
+        el('td', { classe: 'heure', texte: l.heure || '—' }),
+        el('td', {}, [el('span', { classe: 'pastille ' + (l.heure ? 'present' : 'absent'), texte: l.heure ? 'Présent' : 'Absent' })])
       ]));
     });
 
-    // Liste des étudiants
+    if (etat.role !== 'enseignant') return; // le menu n'existe que pour l'enseignant
+
+    // Menu : badges inconnus du jour affiché
+    var inconnus = d.inconnus || [];
+    var li = $('liste-inconnus');
+    li.textContent = '';
+    $('nb-inconnus').textContent = inconnus.length ? String(inconnus.length) : '';
+    $('aucun-inconnu').hidden = inconnus.length > 0;
+    inconnus.forEach(function (p) {
+      var b = el('button', { classe: 'petit', texte: 'Ajouter' });
+      b.type = 'button';
+      b.addEventListener('click', function () { preparerAjout(p.uid); });
+      li.appendChild(el('tr', {}, [
+        el('td', { classe: 'uid', texte: formaterUid(p.uid) }),
+        el('td', { classe: 'heure', texte: p.heure }),
+        el('td', { classe: 'action' }, [b])
+      ]));
+    });
+
+    // Menu : liste des étudiants (pour retirer)
     var liste = $('liste-etudiants');
     liste.textContent = '';
-    if (!etat.etudiants.length) {
-      var tr2 = el('tr'); var td2 = el('td', { classe: 'vide', texte: 'Aucun étudiant.' });
-      td2.colSpan = 3; tr2.appendChild(td2); liste.appendChild(tr2);
-    }
-    etat.etudiants.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); })
+    (d.etudiants || []).slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); })
       .forEach(function (e) {
-        var action = el('td', { classe: 'action' });
         var b = el('button', { classe: 'petit danger', texte: 'Retirer' });
         b.type = 'button';
         b.addEventListener('click', function () { retirer(e); });
-        action.appendChild(b);
         liste.appendChild(el('tr', {}, [
           el('td', { texte: e.nom }),
           el('td', { classe: 'uid', texte: formaterUid(e.uid) }),
-          action
+          el('td', { classe: 'action' }, [b])
         ]));
       });
   }
@@ -377,9 +428,9 @@
   function normaliserUid(s) { return String(s || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase(); }
 
   function preparerAjout(uid) {
+    ouvrirVue('ajouter');
     $('uid').value = formaterUid(uid);
     $('nom').focus();
-    $('form-ajout').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function ajouter(ev) {
@@ -395,7 +446,7 @@
     appel({ action: 'ajouter', mdp: etat.mdp, uid: uid, nom: nom }).then(function () {
       $('uid').value = ''; $('nom').value = '';
       message(nom + ' ajouté.', 'ok');
-      return actualiser();
+      return charger();
     }).catch(erreur).then(function () { btn.disabled = false; });
   }
 
@@ -403,21 +454,64 @@
     if (!window.confirm('Retirer ' + e.nom + ' de la liste ?')) return;
     appel({ action: 'retirer', mdp: etat.mdp, uid: e.uid }).then(function () {
       message(e.nom + ' retiré.', 'ok');
-      return actualiser();
+      return charger();
     }).catch(erreur);
   }
 
+  // ------------------------------------------------------------------ menu et fenêtre
+  var TITRES = { ajouter: 'Ajouter un étudiant', retirer: 'Retirer un étudiant', inconnus: 'Badges inconnus' };
+
+  function ouvrirMenu() {
+    $('menu').hidden = false;
+    $('voile').hidden = false;
+    $('btn-menu').setAttribute('aria-expanded', 'true');
+  }
+  function fermerMenu() {
+    $('menu').hidden = true;
+    $('voile').hidden = true;
+    $('btn-menu').setAttribute('aria-expanded', 'false');
+  }
+  function ouvrirVue(nom) {
+    fermerMenu();
+    ['ajouter', 'retirer', 'inconnus'].forEach(function (v) { $('vue-' + v).hidden = v !== nom; });
+    $('modal-titre').textContent = TITRES[nom];
+    $('modal').hidden = false;
+    if (nom === 'ajouter') $('uid').focus();
+  }
+  function fermerModal() { $('modal').hidden = true; }
+
+  // ------------------------------------------------------------------ choix de la date
+  function decalerJour(delta) {
+    var p = ($('date').value || etat.aujourdhui).split('-');
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + delta));
+    var iso = d.toISOString().slice(0, 10);
+    if (etat.aujourdhui && iso > etat.aujourdhui) return;
+    $('date').value = iso;
+    charger();
+  }
+
   // ------------------------------------------------------------------ démarrage
-  $('connexion').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    connecter($('mdp').value);
-  });
+  $('connexion').addEventListener('submit', function (ev) { ev.preventDefault(); connecter($('mdp').value); });
   $('form-ajout').addEventListener('submit', ajouter);
   $('deconnexion').addEventListener('click', function () { deconnecter(); effacerMessage(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) actualiser(); });
-
-  function tic() { $('horloge').textContent = new Date().toLocaleTimeString('fr-FR'); }
-  tic(); setInterval(tic, 1000);
+  $('deconnexion-parent').addEventListener('click', function () { deconnecter(); effacerMessage(); });
+  $('onglet-aujourdhui').addEventListener('click', function () { changerVue('aujourdhui'); });
+  $('onglet-date').addEventListener('click', function () { changerVue('date'); });
+  $('btn-menu').addEventListener('click', function () { if ($('menu').hidden) ouvrirMenu(); else fermerMenu(); });
+  $('voile').addEventListener('click', fermerMenu);
+  $('menu-fermer').addEventListener('click', fermerMenu);
+  Array.prototype.forEach.call(document.querySelectorAll('.menu-item[data-vue]'), function (b) {
+    b.addEventListener('click', function () { ouvrirVue(b.getAttribute('data-vue')); });
+  });
+  $('modal-fermer').addEventListener('click', fermerModal);
+  $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) fermerModal(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { fermerMenu(); fermerModal(); } });
+  $('date').addEventListener('change', charger);
+  $('jour-precedent').addEventListener('click', function () { decalerJour(-1); });
+  $('jour-suivant').addEventListener('click', function () { decalerJour(1); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && etat.vue === 'aujourdhui') charger();
+  });
 })();
 </script>
 </body>
