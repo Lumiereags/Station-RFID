@@ -381,20 +381,15 @@
       td.colSpan = 3;
       corps.appendChild(el('tr', {}, [td]));
     }
-        inconnus.forEach(function (p) {
-      var b = el('button', { classe: 'petit', texte: 'Ajouter' });
-      b.type = 'button';
-      b.addEventListener('click', function () { preparerAjout(p.uid); });
-
-      var r = el('button', { classe: 'petit danger', texte: 'Retirer' });
-      r.type = 'button';
-      r.style.marginLeft = '6px';
-      r.addEventListener('click', function () { retirerInconnu(p.uid, d.date); });
-
-      li.appendChild(el('tr', {}, [
-        el('td', { classe: 'uid', texte: formaterUid(p.uid) }),
-        el('td', { classe: 'heure', texte: p.heure }),
-        el('td', { classe: 'action' }, [b, r])
+    lignes.forEach(function (l) {
+      var pastille = el('span', {
+        classe: 'pastille ' + (l.heure ? 'present' : 'absent'),
+        texte: l.heure ? 'Présent' : 'Absent'
+      });
+      corps.appendChild(el('tr', {}, [
+        el('td', { texte: l.nom }),
+        el('td', { classe: 'heure', texte: l.heure || '—' }),
+        el('td', {}, [pastille])
       ]));
     });
 
@@ -410,10 +405,16 @@
       var b = el('button', { classe: 'petit', texte: 'Ajouter' });
       b.type = 'button';
       b.addEventListener('click', function () { preparerAjout(p.uid); });
+
+      var r = el('button', { classe: 'petit danger', texte: 'Retirer' });
+      r.type = 'button';
+      r.style.marginLeft = '6px';
+      r.addEventListener('click', function () { retirerInconnu(p.uid, d.date); });
+
       li.appendChild(el('tr', {}, [
         el('td', { classe: 'uid', texte: formaterUid(p.uid) }),
         el('td', { classe: 'heure', texte: p.heure }),
-        el('td', { classe: 'action' }, [b])
+        el('td', { classe: 'action' }, [b, r])
       ]));
     });
 
